@@ -1,0 +1,99 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # 1. OLLAMA - Modèle LLM local (fallback)
+  # ============================================
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    restart: unless-stopped
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+      - OLLAMA_HOST=0.0.0.0
+    # Pour GPU NVIDIA (décommenter si nécessaire)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # ============================================
+  # 2. POSTGRES + PGVECTOR (RAG)
+  # ============================================
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: safeagent-db
+    environment:
+      - POSTGRES_USER=safeagent
+      - POSTGRES_PASSWORD=safeagent123
+      - POSTGRES_DB=safeagent
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./api/init-db:/docker-entrypoint-initdb.d  # ✅ Dossier pour l'initialisation
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safeagent -d safeagent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================
+  # 3. API NODE.JS - SafeAgent Bot
+  # ============================================
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: safeagent-api
+    ports:
+      - "3001:3001"
+    environment:
+      # --- Mistral API ---
+      - MISTRAL_API_KEY=${MISTRAL_API_KEY}
+      - MISTRAL_MODEL=${MISTRAL_MODEL:-mistral-small-latest}
+      - MISTRAL_TIMEOUT=${MISTRAL_TIMEOUT:-30000}
+      - MISTRAL_TEMPERATURE=${MISTRAL_TEMPERATURE:-0.3}
+      - MISTRAL_MAX_TOKENS=${MISTRAL_MAX_TOKENS:-512}
+      - MISTRAL_TOP_P=${MISTRAL_TOP_P:-0.9}
+
+      # --- Ollama (fallback) ---
+      - OLLAMA_URL=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-mistral:7b-instruct-v0.3-q4_0}
+      - USE_MISTRAL=${USE_MISTRAL:-true}
+      - OLLAMA_EMBED_MODEL= ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      - USE_OLLAMA_FALLBACK=${USE_OLLAMA_FALLBACK:-false}
+
+      # --- Postgres / pgvector (RAG) ---
+      - PG_HOST=postgres
+      - PG_PORT=5432
+      - PG_USER=safeagent
+      - PG_PASSWORD=safeagent123
+      - PG_DATABASE=safeagent
+
+      # --- RAG retrieval (cosine similarity floor; 0 disables filtering) ---
+      - RAG_MIN_SIMILARITY=${RAG_MIN_SIMILARITY:-0.2}
+
+      # --- Serveur ---
+      - PORT=3001
+      - NODE_ENV=${NODE_ENV:-development}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  ollama_data:
+  postgres_data:

@@ -70,7 +70,7 @@ export async function chatHandler(req, res) {
     res.json({
       success: true,
       response,
-      model: process.env.MISTRAL_MODEL || 'mistral-small-latest',
+      model: process.env.MISTRAL_MODEL || 'mistralai/mistral-small-3.2-24b-instruct',
       rag_used: !!finalContext,
       system_prompt_used: include_system_prompt,
     });

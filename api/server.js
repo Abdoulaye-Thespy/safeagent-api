@@ -37,6 +37,6 @@ app.use((req, res) => {
 // Lancement du serveur
 app.listen(PORT, () => {
   console.log(`🚀 SafeAgent API démarrée sur http://localhost:${PORT}`);
-  console.log(`📦 Modèle: ${process.env.OLLAMA_MODEL || 'mistral:7b-instruct-v0.3-q4_0'}`);
-  console.log(`🔗 Ollama: ${process.env.OLLAMA_URL || 'http://ollama:11434'}`);
+  console.log(`📦 Fournisseur: OpenRouter`);
+  console.log(`📦 Modèle: ${process.env.MISTRAL_MODEL || 'mistralai/mistral-small-3.2-24b-instruct'}`);
 });

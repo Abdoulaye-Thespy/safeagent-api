@@ -59,7 +59,9 @@ services:
     environment:
       # --- Mistral API ---
       - MISTRAL_API_KEY=${MISTRAL_API_KEY}
-      - MISTRAL_MODEL=${MISTRAL_MODEL:-mistral-small-latest}
+      # Chat completion via OpenRouter, using a Mistral Instruct model
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - MISTRAL_MODEL=${MISTRAL_MODEL:-mistralai/mistral-small-3.2-24b-instruct}
       - MISTRAL_TIMEOUT=${MISTRAL_TIMEOUT:-30000}
       - MISTRAL_TEMPERATURE=${MISTRAL_TEMPERATURE:-0.3}
       - MISTRAL_MAX_TOKENS=${MISTRAL_MAX_TOKENS:-512}

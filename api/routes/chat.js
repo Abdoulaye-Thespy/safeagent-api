@@ -42,8 +42,8 @@ router.get('/health', async (req, res) => {
   res.json({
     status: 'ok',
     service: 'SafeAgent API',
-    model: process.env.MISTRAL_MODEL || 'mistral-small-latest',
-    provider: 'Mistral AI',
+    model: process.env.MISTRAL_MODEL || 'mistralai/mistral-small-3.2-24b-instruct',
+    provider: 'OpenRouter',
     modelAvailable: modelAvailable,
     modes: ['baseline', 'prompt_only', 'rag', 'safe'],
     streaming: true,

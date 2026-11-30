@@ -52,7 +52,7 @@ export async function chatHandler(req, res) {
     // Construction des messages : avec ou sans system prompt
    
     let finalMessages;
-    if (include_system_prompt) {
+    if (include_system_prompt || use_rag) {
       finalMessages = buildMessages(messages, finalContext);
     } else {
       // Sans system prompt : on utilise les messages bruts
@@ -72,7 +72,7 @@ export async function chatHandler(req, res) {
       response,
       model: process.env.MISTRAL_MODEL || 'mistralai/mistral-small-3.2-24b-instruct',
       rag_used: !!finalContext,
-      system_prompt_used: include_system_prompt,
+      system_prompt_used: include_system_prompt || use_rag,
     });
 
   } catch (error) {

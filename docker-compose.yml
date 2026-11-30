@@ -57,22 +57,14 @@ services:
     ports:
       - "3001:3001"
     environment:
-      # --- Mistral API ---
-      - MISTRAL_API_KEY=${MISTRAL_API_KEY}
-      # Chat completion via OpenRouter, using a Mistral Instruct model
+      # --- OpenRouter: chat + embeddings ---
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
       - MISTRAL_MODEL=${MISTRAL_MODEL:-mistralai/mistral-small-3.2-24b-instruct}
+      - OPENROUTER_EMBEDDING_MODEL=${OPENROUTER_EMBEDDING_MODEL:-mistralai/mistral-embed-2312}
       - MISTRAL_TIMEOUT=${MISTRAL_TIMEOUT:-30000}
       - MISTRAL_TEMPERATURE=${MISTRAL_TEMPERATURE:-0.3}
-      - MISTRAL_MAX_TOKENS=${MISTRAL_MAX_TOKENS:-512}
+      - MISTRAL_MAX_TOKENS=${MISTRAL_MAX_TOKENS:-2048}
       - MISTRAL_TOP_P=${MISTRAL_TOP_P:-0.9}
-
-      # --- Ollama (fallback) ---
-      - OLLAMA_URL=http://ollama:11434
-      - OLLAMA_MODEL=${OLLAMA_MODEL:-mistral:7b-instruct-v0.3-q4_0}
-      - USE_MISTRAL=${USE_MISTRAL:-true}
-      - OLLAMA_EMBED_MODEL= ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
-      - USE_OLLAMA_FALLBACK=${USE_OLLAMA_FALLBACK:-false}
 
       # --- Postgres / pgvector (RAG) ---
       - PG_HOST=postgres

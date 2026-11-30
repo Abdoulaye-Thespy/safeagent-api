@@ -1,30 +1,16 @@
 // api/services/ragService.js
 import { PGVectorStore } from "@langchain/community/vectorstores/pgvector";
-import { MistralAIEmbeddings } from "@langchain/mistralai";
-import { OllamaEmbeddings } from "@langchain/ollama";
+import { OpenRouterEmbeddings } from './openRouterEmbeddings.js';
 import dotenv from 'dotenv';
 dotenv.config();
 
 // ------------------------------------------------------------
 // 1. LOGGING: Embedding Model Selection
 // ------------------------------------------------------------
-const USE_MISTRAL = process.env.USE_MISTRAL === 'true';
-console.log(`[RAG INIT] Using ${USE_MISTRAL ? 'MistralAI' : 'Ollama'} for embeddings.`);
-
-const embeddings = USE_MISTRAL
-  ? new MistralAIEmbeddings({ 
-      apiKey: process.env.MISTRAL_API_KEY?.trim() 
-    })
-  : new OllamaEmbeddings({ 
-      model: process.env.OLLAMA_EMBED_MODEL, 
-      baseUrl: process.env.OLLAMA_URL || 'http://localhost:11434' 
-    });
-
-if (!USE_MISTRAL) {
-  console.log(`[RAG INIT] Ollama model: ${process.env.OLLAMA_EMBED_MODEL || 'default'}, URL: ${process.env.OLLAMA_URL || 'http://localhost:11434'}`);
-} else {
-  console.log(`[RAG INIT] Mistral API key detected: ${process.env.MISTRAL_API_KEY ? '✅ Present' : '❌ Missing'}`);
-}
+const EMBEDDING_MODEL = process.env.OPENROUTER_EMBEDDING_MODEL || 'mistralai/mistral-embed-2312';
+const embeddings = new OpenRouterEmbeddings();
+console.log(`[RAG INIT] Using OpenRouter embeddings: ${EMBEDDING_MODEL} (1024 dimensions).`);
+console.log(`[RAG INIT] OpenRouter API key detected: ${process.env.OPENROUTER_API_KEY ? '✅ Present' : '❌ Missing'}`);
 
 // ------------------------------------------------------------
 // 2. DATABASE CONFIG (Redacted password for logs)
@@ -44,7 +30,8 @@ const config = {
     type: "postgres",
     ...dbConfig,
   },
-  tableName: "documents",
+  tableName: "documents_openrouter",
+  dimensions: 1024,
   // PGVectorStore already defaults to cosine, but it is stated explicitly
   // because retrieveContext relies on the score being a cosine DISTANCE
   // (SQL operator `<=>`, lower = more relevant), not a similarity.

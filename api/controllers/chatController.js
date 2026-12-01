@@ -24,7 +24,9 @@ export async function chatHandler(req, res) {
   try {
     const { 
       messages, 
-      use_rag = false,
+      // Chat uses the indexed Neon knowledge by default. Callers can explicitly
+      // pass use_rag: false for a general, non-RAG conversation.
+      use_rag = true,
       context = null,
       include_system_prompt = false,   // ← nouveau paramètre
     } = req.body;
@@ -72,6 +74,7 @@ export async function chatHandler(req, res) {
       response,
       model: process.env.MISTRAL_MODEL || 'mistralai/mistral-small-3.2-24b-instruct',
       rag_used: !!finalContext,
+      rag_context_chars: finalContext?.length || 0,
       system_prompt_used: include_system_prompt || use_rag,
     });
 

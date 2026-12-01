@@ -1,8 +1,14 @@
 // scripts/seed-rag.js
-import { addDocuments } from '../services/ragService.js';
 import dotenv from 'dotenv';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-dotenv.config();
+// This script is usually launched from api/, while the local .env lives at the
+// repository root. Load it before importing ragService, which reads DB settings.
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+dotenv.config({ path: path.join(repoRoot, '.env') });
+
+const { addDocuments } = await import('../services/ragService.js');
 
 // ============================================================
 // DONNÉES PUBLIQUES UNIQUEMENT

@@ -15,15 +15,33 @@ console.log(`[RAG INIT] OpenRouter API key detected: ${process.env.OPENROUTER_AP
 // ------------------------------------------------------------
 // 2. DATABASE CONFIG (Redacted password for logs)
 // ------------------------------------------------------------
-const dbConfig = {
-  host: process.env.PG_HOST || "localhost",
-  port: parseInt(process.env.PG_PORT) || 5432,
-  user: process.env.PG_USER || "safeagent",
-  password: process.env.PG_PASSWORD || "safeagent123",
-  database: process.env.PG_DATABASE || "safeagent",
-};
+const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+const connectionTimeoutMillis = Number.parseInt(process.env.PG_CONNECTION_TIMEOUT_MS, 10) || 30000;
+// PGVectorStore.initialize() reserves one client with pool.connect() and then
+// runs schema checks through pool.query(). A max of 1 deadlocks those queries.
+const poolMax = Number.parseInt(process.env.PG_POOL_MAX, 10) || 2;
+const dbConfig = databaseUrl
+  ? {
+      connectionString: databaseUrl,
+      // One client is held by PGVectorStore; leave another available for queries.
+      max: poolMax,
+      idleTimeoutMillis: 5000,
+      connectionTimeoutMillis,
+    }
+  : {
+      host: process.env.PG_HOST || "localhost",
+      port: parseInt(process.env.PG_PORT) || 5432,
+      user: process.env.PG_USER || "safeagent",
+      password: process.env.PG_PASSWORD || "safeagent123",
+      database: process.env.PG_DATABASE || "safeagent",
+      max: poolMax,
+      connectionTimeoutMillis,
+    };
 
-console.log(`[RAG INIT] DB Target: ${dbConfig.user}@${dbConfig.host}:${dbConfig.port}/${dbConfig.database} (password: ${dbConfig.password ? '***redacted***' : 'not set'})`);
+const dbTarget = databaseUrl
+  ? (() => { try { return new URL(databaseUrl).host; } catch { return 'DATABASE_URL'; } })()
+  : `${dbConfig.user}@${dbConfig.host}:${dbConfig.port}/${dbConfig.database}`;
+console.log(`[RAG INIT] DB Target: ${dbTarget} (credentials redacted)`);
 
 const config = {
   postgresConnectionOptions: {
@@ -63,6 +81,14 @@ function getVectorStore() {
       });
   }
   return vectorStorePromise;
+}
+
+export async function getRagStatus() {
+  const store = await getVectorStore();
+  const result = await store.pool.query(
+    'SELECT COUNT(*)::int AS count FROM documents_openrouter'
+  );
+  return { databaseConnected: true, indexedDocuments: result.rows[0].count };
 }
 
 // ------------------------------------------------------------
@@ -237,4 +263,5 @@ export async function addDocuments(docs) {
 export default {
   retrieveContext,
   addDocuments,
+  getRagStatus,
 };

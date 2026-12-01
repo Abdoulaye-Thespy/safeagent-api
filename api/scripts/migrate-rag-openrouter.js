@@ -4,13 +4,20 @@ import { OpenRouterEmbeddings } from '../services/openRouterEmbeddings.js';
 
 const { Pool } = pg;
 const BATCH_SIZE = 64;
-const pool = new Pool({
-  host: process.env.PG_HOST || 'localhost',
-  port: Number.parseInt(process.env.PG_PORT, 10) || 5432,
-  user: process.env.PG_USER || 'safeagent',
-  password: process.env.PG_PASSWORD || 'safeagent123',
-  database: process.env.PG_DATABASE || 'safeagent',
-});
+const pool = new Pool(process.env.DATABASE_URL || process.env.POSTGRES_URL
+  ? {
+      connectionString: process.env.DATABASE_URL || process.env.POSTGRES_URL,
+      max: 1,
+      idleTimeoutMillis: 5000,
+      connectionTimeoutMillis: 10000,
+    }
+  : {
+      host: process.env.PG_HOST || 'localhost',
+      port: Number.parseInt(process.env.PG_PORT, 10) || 5432,
+      user: process.env.PG_USER || 'safeagent',
+      password: process.env.PG_PASSWORD || 'safeagent123',
+      database: process.env.PG_DATABASE || 'safeagent',
+    });
 
 const embeddings = new OpenRouterEmbeddings();
 

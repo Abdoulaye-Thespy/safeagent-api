@@ -1,6 +1,7 @@
 // api/routes/chat.js
 
 import express from 'express';
+import { getRagStatus } from '../services/ragService.js';
 import {
   generateHandler,
   chatHandler,
@@ -35,28 +36,28 @@ router.post('/chat/safe', ragHandler);
 // HEALTH CHECK
 // ============================================================
 
-router.get('/health', async (req, res) => {
-  const { checkModel } = await import('../services/mistralService.js');
-  const modelAvailable = await checkModel();
-
-  res.json({
-    status: 'ok',
-    service: 'SafeAgent API',
-    model: process.env.MISTRAL_MODEL || 'mistralai/mistral-small-3.2-24b-instruct',
-    provider: 'OpenRouter',
-    modelAvailable: modelAvailable,
-    modes: ['baseline', 'prompt_only', 'rag', 'safe'],
-    streaming: true,
-    endpoints: {
-      'POST /api/chat': 'Sans streaming',
-      'POST /api/chat/stream': 'Avec streaming',
-      'POST /api/chat/prompt-only': 'Prompt Only - Sans streaming',
-      'POST /api/chat/prompt-only/stream': 'Prompt Only - Avec streaming',
-      'POST /api/chat/safe': 'Safe - Sans streaming',
-      'POST /api/chat/safe/stream': 'Safe - Avec streaming',
-    },
-    timestamp: new Date().toISOString(),
-  });
+router.get('/health', async (_req, res) => {
+  try {
+    const rag = await getRagStatus();
+    res.json({
+      status: 'ok',
+      service: 'SafeAgent API',
+      model: process.env.MISTRAL_MODEL || 'mistralai/mistral-small-3.2-24b-instruct',
+      provider: 'OpenRouter',
+      rag,
+      modes: ['baseline', 'prompt_only', 'rag', 'safe'],
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    res.status(503).json({
+      status: 'degraded',
+      service: 'SafeAgent API',
+      provider: 'OpenRouter',
+      rag: { databaseConnected: false },
+      error: 'RAG database is unavailable',
+      timestamp: new Date().toISOString(),
+    });
+  }
 });
 
 export default router;
